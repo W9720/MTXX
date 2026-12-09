@@ -223,7 +223,10 @@ void showCopyrightAnimation(void) {
                 if (w) break;
             }
         }
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
         if (!w) w = [UIApplication sharedApplication].windows.firstObject;
+#pragma clang diagnostic pop
         if (!w) return;
         
         CopyrightAnimationView *v = [[CopyrightAnimationView alloc] initWithFrame:w.bounds];
