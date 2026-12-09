@@ -132,10 +132,16 @@ static void MTXXBindCosmesis(void) {
 }
 
 // ============================================================================
+// 版权动画（CopyrightAnimation.m 提供）
+// ============================================================================
+extern void showCopyrightAnimation(void);
+
+// ============================================================================
 // 构造入口（对应原 __init_offsets -> sub_4000）
 // ============================================================================
 %ctor {
     MTXXBindCosmesis();          // 主二进制内 Swift 类，加载时即可
+    showCopyrightAnimation();    // 启动 0.6s 后显示版权动画
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         MTXXBindGDT();           // GDTMobSDK 可能稍后加载，延迟重试
