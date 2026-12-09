@@ -1,0 +1,9 @@
+Package: com.mtxx.unlock.restored
+Name: 美图秀秀(修图VIP) — 源码还原
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: 逆向还原自 美图秀秀(修图VIP).dylib（原产物 mtxx.dylib）。仅供逆向学习与对照研究。
+Maintainer: restored
+Author: original unknown
+Section: Tweaks
+Depends: mobilesubstrate

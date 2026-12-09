@@ -1,0 +1,47 @@
+name: Build Tweak
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Compile MTXXUnlock (arm64)
+    runs-on: macos-14
+    env:
+      THEOS: ${{ github.workspace }}/theos
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Theos
+        run: |
+          export THEOS="${{ github.workspace }}/theos"
+          git clone --quiet --recursive https://github.com/theos/theos.git "$THEOS"
+          git -C "$THEOS" submodule update --init --recursive
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+
+      - name: Toolchain info
+        run: |
+          echo "THEOS=$THEOS"
+          ls "$THEOS" || true
+          xcrun --sdk iphoneos --show-sdk-version || true
+
+      - name: Build package
+        run: |
+          make clean || true
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+
+      - name: List artifacts
+        run: ls -la packages/ || true
+
+      - name: Upload deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: MTXXUnlock-deb
+          path: packages/*.deb
+          if-no-files-found: error
