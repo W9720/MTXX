@@ -81,7 +81,7 @@ static BOOL MTXXHookByName(const char *selName, IMP replacement, IMP *original,
 // 【7/8/9】offset 0x4124 / 0x4144 / 0x4160 (同一类连续三次)
 //      sub_4210 / sub_4218 / sub_4220 均为 mov w0,#0; ret
 %hook MTMaterialManagedObject
-- (BOOL)isVipMaterialCanUsed { return NO; }
+- (BOOL)isVipMaterialCanUsed { return YES; }
 - (BOOL)isPurchased          { return NO; }
 - (BOOL)isVip                { return NO; }
 // v3 新增: 0x113a1c5fc  bl isVip → tbnz ok1 ; bl isSinglePurchase → cbz ret0 ; ok1: bl isVip
