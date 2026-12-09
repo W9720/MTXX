@@ -1,59 +1,33 @@
-name: Build Tweak
-
+name: 打包无根越狱deb
 on:
   push:
-    branches: [ main, master ]
-  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
-    name: Compile MTXXUnlock
-    runs-on: ubuntu-latest
-    env:
-      THEOS: ${{ github.workspace }}/theos
-
+    runs-on: macos-latest
     steps:
-      - name: Checkout
+      - name: 拉取项目代码
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Install build dependencies
+      - name: 安装完整Theos环境
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq make git curl unzip clang libplist-dev libssl-dev
+          git clone --recursive https://github.com/theos/theos.git ~/theos
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          curl -fsSL https://raw.githubusercontent.com/theos/sdks/master/setup.sh | bash
+          brew install ldid
+          chmod +x ~/theos/bin/*
 
-      - name: Install Theos
+      - name: 编译打包（正式版，无debug）
         run: |
-          git clone --quiet --recursive https://github.com/theos/theos.git "$THEOS"
-          mkdir -p "$THEOS/sdks"
-          curl -sL https://github.com/theos/sdks/archive/master.zip -o /tmp/sdks.zip
-          unzip -q -o /tmp/sdks.zip -d /tmp
-          cp -r /tmp/sdks-master/*.sdk "$THEOS/sdks/" 2>/dev/null || true
-          echo "$THEOS/bin" >> "$GITHUB_PATH"
-          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          make clean
+          make package FINALPACKAGE=1 ARCHS=arm64 THEOS_PACKAGE_SCHEME=rootless
 
-      - name: Install ldid
-        run: |
-          curl -sL https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64 -o /tmp/ldid
-          sudo install -m 755 /tmp/ldid /usr/local/bin/ldid
-
-      - name: Show toolchain
-        run: |
-          echo "THEOS=$THEOS"
-          ls "$THEOS/sdks" || true
-          which ldid && ldid -v || true
-
-      - name: Build package
-        run: |
-          make clean || true
-          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-
-      - name: List artifacts
-        run: ls -la packages/ || true
-
-      - name: Upload deb
+      - name: 上传deb文件
         uses: actions/upload-artifact@v4
         with:
-          name: MTXXUnlock-deb
+          name: Deb-Package
           path: packages/*.deb
-          if-no-files-found: error
