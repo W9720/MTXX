@@ -8,8 +8,8 @@ on:
 
 jobs:
   build:
-    name: Compile MTXXUnlock (arm64)
-    runs-on: macos-14
+    name: Compile MTXXUnlock
+    runs-on: ubuntu-latest
     env:
       THEOS: ${{ github.workspace }}/theos
 
@@ -17,19 +17,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq make git curl unzip clang libplist-dev libssl-dev
+
       - name: Install Theos
         run: |
-          export THEOS="${{ github.workspace }}/theos"
           git clone --quiet --recursive https://github.com/theos/theos.git "$THEOS"
-          git -C "$THEOS" submodule update --init --recursive
+          mkdir -p "$THEOS/sdks"
+          curl -sL https://github.com/theos/sdks/archive/master.zip -o /tmp/sdks.zip
+          unzip -q -o /tmp/sdks.zip -d /tmp
+          cp -r /tmp/sdks-master/*.sdk "$THEOS/sdks/" 2>/dev/null || true
           echo "$THEOS/bin" >> "$GITHUB_PATH"
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
 
-      - name: Toolchain info
+      - name: Install ldid
+        run: |
+          curl -sL https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64 -o /tmp/ldid
+          sudo install -m 755 /tmp/ldid /usr/local/bin/ldid
+
+      - name: Show toolchain
         run: |
           echo "THEOS=$THEOS"
-          ls "$THEOS" || true
-          xcrun --sdk iphoneos --show-sdk-version || true
+          ls "$THEOS/sdks" || true
+          which ldid && ldid -v || true
 
       - name: Build package
         run: |
