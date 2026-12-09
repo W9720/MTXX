@@ -8,6 +8,8 @@
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
 
+static NSString * const kCopyrightText = @"DEV BY @喜爱民谣";
+
 static NSArray *rainbowColors(void) {
     return @[
         [UIColor colorWithRed:1.0 green:0.0 blue:0.4 alpha:1.0],
@@ -45,7 +47,7 @@ static NSArray *rainbowColors(void) {
 
 
 - (void)showText {
-    NSString *text = @"DEV BY @喜爱民谣";
+    NSString *text = kCopyrightText;
     CGFloat fontSize = 22;
     UIFont *font = [UIFont systemFontOfSize:fontSize weight:UIFontWeightBold];
     
@@ -134,7 +136,7 @@ static NSArray *rainbowColors(void) {
 
 
 - (void)explodeChars {
-    NSString *text = @"DEV BY @COOKIEODD";
+    NSString *text = kCopyrightText;
     NSInteger idx = 0;
     
     for (NSInteger i = 0; i < _charLabels.count; i++) {
