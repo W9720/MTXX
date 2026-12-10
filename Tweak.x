@@ -132,6 +132,54 @@ static void MTXXBindCosmesis(void) {
 }
 
 // ============================================================================
+// 【V9】美妆「点确定弹会员窗」—— ID 集合门全类枚举置 nil
+//
+// 证据链 (指令级, 全部来自 objc 方法表 + imp 反查):
+//   1) 弹窗出口:
+//      _TtC13MTImageEditor22MXCCosmesisHomeAdapter
+//        -showVipUnlockViewIn:materials:unlockType:completion:   v48@0:8@16@24q32@?40
+//        实现 @ 0x10a81ddb8
+//      这是美妆面板「开通会员」解锁视图的唯一出口。
+//   2) 真正卡点 (原插件没覆盖到):
+//      _TtC13MTImageEditor36CosmesisFunctionVipBehaviorContainer
+//        -usingVipMaterialIds   @16@0:8
+//      返回「当前正在使用的 VIP 素材 ID 集合」。点「确定」时,
+//      面板拿这个集合做 containsObject: 成员判定, 不是 isVip 布尔门。
+//      全二进制共 16 个类实现此 selector (含动态下发), 逐个列类不可靠,
+//      故运行时 objc_getClassList 全量枚举, 凡实现者一律置 nil。
+//      返回 nil => containsObject: 判定 NO => 确定直接放行。
+//   3) 次级门:
+//      _TtC13MTImageEditor25CosmesisEnvironmentObject
+//        -materialIdsOfVIPLimitFree   @16@0:8
+//      限免素材 ID 集合, 同样全类枚举置 nil。
+// ============================================================================
+static id MTXXReplNil0(id self, SEL _cmd) { return nil; }
+
+static void MTXXBindCosmesisVipGate(void) {
+    int n = objc_getClassList(NULL, 0);
+    if (n <= 0) return;
+    Class *list = (Class *)malloc(sizeof(Class) * n);
+    int m = objc_getClassList(list, n);
+    int hooked = 0;
+    for (int i = 0; i < m; i++) {
+        Class cls = list[i];
+        if (!cls) continue;
+        if (class_getInstanceMethod(cls, sel_registerName("usingVipMaterialIds"))) {
+            MSHookMessageEx(cls, sel_registerName("usingVipMaterialIds"),
+                            (IMP)MTXXReplNil0, NULL);
+            hooked++;
+        }
+        if (class_getInstanceMethod(cls, sel_registerName("materialIdsOfVIPLimitFree"))) {
+            MSHookMessageEx(cls, sel_registerName("materialIdsOfVIPLimitFree"),
+                            (IMP)MTXXReplNil0, NULL);
+            hooked++;
+        }
+    }
+    free(list);
+    NSLog(@"[MTXX] V9: VIP 素材 ID 集合门已置 nil, 共 Hook %d 处", hooked);
+}
+
+// ============================================================================
 // 版权动画（CopyrightAnimation.m 提供）
 // ============================================================================
 extern void showCopyrightAnimation(void);
@@ -141,10 +189,12 @@ extern void showCopyrightAnimation(void);
 // ============================================================================
 %ctor {
     MTXXBindCosmesis();          // 主二进制内 Swift 类，加载时即可
+    MTXXBindCosmesisVipGate();   // V9: VIP 素材 ID 集合门全类枚举置 nil
     showCopyrightAnimation();    // 启动 0.6s 后显示版权动画
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         MTXXBindGDT();           // GDTMobSDK 可能稍后加载，延迟重试
         MTXXBindCosmesis();      // 兜底再试一次
+        MTXXBindCosmesisVipGate();  // V9 兜底：动态下发的类稍后才出现
     });
 }
