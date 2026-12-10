@@ -155,7 +155,20 @@ static void MTXXBindCosmesis(void) {
 // ============================================================================
 static id MTXXReplNil0(id self, SEL _cmd) { return nil; }
 
+// 【V10-a】弹窗出口直接封死：确定流程无论上游判定走哪条分支，
+// 最终都汇聚到 showVipUnlockViewIn:materials:unlockType:completion:，
+// 置空 => 会员解锁视图永远不出现。
+static void MTXXReplVoid48(id self, SEL _cmd, id materials, NSInteger unlockType, id completion) {
+    // 空实现：不弹视图
+}
+
 static void MTXXBindCosmesisVipGate(void) {
+    // 1) 弹窗出口
+    MTXXHookByName("showVipUnlockViewIn:materials:unlockType:completion:",
+                   (IMP)MTXXReplVoid48, NULL,
+                   "_TtC13MTImageEditor22MXCCosmesisHomeAdapter",
+                   "_TtC4MTXX28MXCCosmesisHomeBridgeAdapter", NULL);
+
     int n = objc_getClassList(NULL, 0);
     if (n <= 0) return;
     Class *list = (Class *)malloc(sizeof(Class) * n);
@@ -174,9 +187,17 @@ static void MTXXBindCosmesisVipGate(void) {
                             (IMP)MTXXReplNil0, NULL);
             hooked++;
         }
+        // 2) 全类枚举 isVip -> NO（原插件只覆盖 2 个类，美妆面板工具模型
+        //    可能是 CatchLightModel / HighDofEyelidModel / LFEffect* 等其它实现者，
+        //    确定时逐个工具查 isVip，这里一次性全覆盖）
+        if (class_getInstanceMethod(cls, sel_registerName("isVip"))) {
+            MSHookMessageEx(cls, sel_registerName("isVip"),
+                            (IMP)repl_isVip_0, NULL);
+            hooked++;
+        }
     }
     free(list);
-    NSLog(@"[MTXX] V9: VIP 素材 ID 集合门已置 nil, 共 Hook %d 处", hooked);
+    NSLog(@"[MTXX] V10: 弹窗出口已封 + ID集合门/isVip 全类枚举, 共 Hook %d 处", hooked);
 }
 
 // ============================================================================
